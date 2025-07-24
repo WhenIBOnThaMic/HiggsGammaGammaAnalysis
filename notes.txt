@@ -1,2 +1,7 @@
 ssb : scalar fields
 explain mass of particles
+
+19/7 Hyy successfully ran with sample data from CERN colab 
+to do: tweak file access codes, run with a different set of data    
+
+24/7: learning about diphoton 
