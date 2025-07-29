@@ -64,7 +64,6 @@ print("Accessing" + subdirectory)
 
 # Accessing the file from the online database (":analysis" opens the tree in a desired manner)
 if local_files:
-    
     local_filename = data15_periodD.split("/")[-1]
     print(f"ACCESSING SAMPLE: {data15_periodD} to {local_filename} ...")
     file_path = os.path.join(subdirectory, local_filename)
@@ -147,7 +146,11 @@ print(f"Apply cut based on the eta requirements?{photon_eta_cut_bool}")
 # This calculates the invariant mass of the 2-photon state
 p4 = vector.zip({"pt": entry['photon_pt'], "eta": entry['photon_eta'], "phi": entry['photon_phi'], "e": entry['photon_e']})
 invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
+photon_es=entry['photon_e']
+print("Photon energies:", photon_es)
 print(f"The invariant mass of the 2-photon state is: {invariant_mass} GeV")
+
+
 
 # Cut on the invariant mass based isolation
 # Only the events where the invididual photon invariant mass based isolation is larger than 35% are kept

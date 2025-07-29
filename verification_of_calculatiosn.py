@@ -145,7 +145,9 @@ print(f"Apply cut based on the eta requirements?{photon_eta_cut_bool}")
 
 # This calculates the invariant mass of the 2-photon state
 p4 = vector.zip({"pt": entry['photon_pt'], "eta": entry['photon_eta'], "phi": entry['photon_phi'], "e": entry['photon_e']})
-invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
+invariant_mass = (p4[:, 0] + p4[:, 1]).pt # .M calculates the invariant mass
+
+
 
 photon_es = float(entry['photon_e'][0][0]), " | ", float(entry['photon_e'][0][1])
 photon_etas = entry['photon_eta']
@@ -155,7 +157,7 @@ print("Photon energies:", entry['photon_e'])
 print("Photon etas:", photon_etas)
 print("Photon phi:", photon_phi)
 
-e_constant = np.exp(1)
+e_constant = np.exp(1) 
 
 photon_energy1 = entry['photon_e'][0][0]
 photon_pt1 = entry['photon_pt'][0][0]
@@ -187,8 +189,9 @@ print("Photon 1: theta = ", photon_theta1, "pz1 = ", pz1, "px1 = ", px1, "py1 = 
 print("Photon 2: theta = ", photon_theta2, "pz2 = ", pz2, "px1 = ", px2, "py1 = ", py2)
 
 invariant_mass_of_system_squared = (photon_energy1 + photon_energy2)**2 - (px1 + px2)**2 - (py1 + py2)**2 - (pz1 + pz2)**2
-
+pt_of_system = (px1 + px2)**2 + (py1 + py2)**2
 print("self-calculated invariant mass:",math.sqrt(invariant_mass_of_system_squared))
+print("self-calculated pt:",math.sqrt(pt_of_system))
 
 print(f"The invariant mass of the 2-photon state is: {invariant_mass} GeV")
 
