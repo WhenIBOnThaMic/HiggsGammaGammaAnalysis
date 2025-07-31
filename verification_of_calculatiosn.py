@@ -195,8 +195,6 @@ print("self-calculated pt:",math.sqrt(pt_of_system))
 
 print(f"The invariant mass of the 2-photon state is: {invariant_mass} GeV")
 
-
-
 # Cut on the invariant mass based isolation
 # Only the events where the invididual photon invariant mass based isolation is larger than 35% are kept
 photon_massiso_cut_bool = ((photon_pt[:,0]/invariant_mass) < 0.35) | ((photon_pt[:,1]/invariant_mass) < 0.35)
