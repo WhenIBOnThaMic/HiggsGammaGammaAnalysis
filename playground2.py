@@ -44,7 +44,7 @@ Details on the variables in the dictionary can be viewed [here](https://cds.cern
 More information on trees can be viewed [here](https://uproot.readthedocs.io/en/latest/uproot.behaviors.TTree.TTree.html) and [here](https://hsf-training.github.io/hsf-training-uproot-webpage/03-trees/index.html).
 """
 print("Data directory?")
-subdirectory = input()
+subdirectory = "data2020"
 print("Accessing" + subdirectory)
 
 # Accessing the file from the online database (":analysis" opens the tree in a desired manner)
@@ -65,14 +65,14 @@ print("The information stored in the tree is:", tree.keys())
 We can access this from our tree using the key `photon_e`.
 """
 
-tree["photon_e"].arrays()
+tree["photon_E"].arrays()
 
 """Depending on the analysis, some variables are more revelant than others, providing directly or indirectly better discrimination of the signal with respect to the backgrounds than others.
 The most important variables for the $H \rightarrow \gamma\gamma$ analysis can be stored in a list and retrieved later from the tree, and correspond to the following:
 """
 
-variables = ["photon_pt","photon_eta","photon_phi","photon_e",
-                            "photon_isTightID","photon_ptcone20"]
+variables = ["photon_pt","photon_eta","photon_phi","photon_E",
+                            "photon_isTightID","photon_ptcone30"]
 
 """Now that we understand how to access the information in the `data15_periodD` tree, we can begin our analysis. As mentioned in the introduction, there are two key steps to complete for each event entry:
 1. **Cuts** - we need to account for photons selection rules in the event.
@@ -97,6 +97,9 @@ Let's try to perform this two-step analysis for one event in `data15_periodD`.
 # This selects the first entry of the tree
 entry = tree.arrays(library="ak")[:1]
 
+print("photon energy:", entry['photon_E'][0][0])
+print("photon phi:", entry['photon_phi'][0][0])
+
 # Cut on the photon reconstruction quality
 photon_reconstruction = entry['photon_isTightID']
 # isTightID==True means a photon identified as being well reconstructed, only the events which have True for both photons are kept
@@ -113,7 +116,7 @@ print("The transverse momentum of the two photons:", photon_pt[:,0], photon_pt[:
 print(f"Apply cut based on the transverse momentum requirements?{photon_pt_cut_bool}")
 
 # Cut on the calorimeter isolation
-photon_ptcone20 = entry['photon_ptcone20']
+photon_ptcone20 = entry['photon_ptcone30']
 # Only the events where the invidivual photon calorimeter isolation is less than 5.5% are kept
 photon_caloiso_cut_bool = (((photon_ptcone20[:,0]/photon_pt[:,0]) > 0.055) | ((photon_ptcone20[:,1]/photon_pt[:,1]) > 0.055))
 print("The calorimeter isolation of the two photons:", (photon_ptcone20[:,0]/photon_pt[:,0]), (photon_ptcone20[:,1]/photon_pt[:,1]))
@@ -129,9 +132,9 @@ print("The eta of the two photons:", photon_eta[:,0], photon_eta[:,1])
 print(f"Apply cut based on the eta requirements?{photon_eta_cut_bool}")
 
 # This calculates the invariant mass of the 2-photon state
-p4 = vector.zip({"pt": entry['photon_pt'], "eta": entry['photon_eta'], "phi": entry['photon_phi'], "e": entry['photon_e']})
+p4 = vector.zip({"pt": entry['photon_pt'], "eta": entry['photon_eta'], "phi": entry['photon_phi'], "e": entry['photon_E']})
 invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
-photon_es=entry['photon_e']
+photon_es=entry['photon_E']
 print("Photon energies:", photon_es)
 print(f"The invariant mass of the 2-photon state is: {invariant_mass} GeV")
 
@@ -191,10 +194,10 @@ Now,
 
 # Define empty list to hold all data for this sample
 sample_data = []
-
+datasLoopedOver = 0
 # Perform the cuts for each data entry in the tree
 for data in tree.iterate(variables, library="ak"):
-
+    datasLoopedOver += 1
     # data[~boolean] is used to remove entries from the data set
     photon_isTightID = data['photon_isTightID']
     data = data[~cut_photon_reconstruction(photon_isTightID)]
@@ -202,12 +205,12 @@ for data in tree.iterate(variables, library="ak"):
     photon_pt = data['photon_pt']
     data = data[~cut_photon_pt(photon_pt)]
 
-    data = data[~cut_isolation_pt(data['photon_ptcone20'],data['photon_pt'])]
+    data = data[~cut_isolation_pt(data['photon_ptcone30'],data['photon_pt'])]
 
     photon_eta = data['photon_eta']
     data = data[~cut_photon_eta_transition(photon_eta)]
 
-    data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
+    data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_E'])
 
     data = data[~cut_mass(data['mass'])]
 
@@ -218,7 +221,8 @@ for data in tree.iterate(variables, library="ak"):
 
 # turn sample_data back into an awkward array
 data15_periodD = ak.concatenate(sample_data)
-
+print(f"Number of entries in data15_periodD: {len(data15_periodD)}")
+print(f"Number of entries looped over: {datasLoopedOver}")
 """We can now plot the data using Matplotlib.
 The data will be turned into a histogram,
     with bins of width 3 GeV.
@@ -314,7 +318,7 @@ for val in samples_list['Data']['list']:
         # Download the file, use a local copy
         local_filename = fileString.split("/")[-1]
         file_path = os.path.join(subdirectory, local_filename)
-        tree = uproot.open(file_path + ":analysis")
+        tree = uproot.open(file_path + ":mini")
     else: # Stream files
         tree = uproot.open(fileString + ":analysis")
 
@@ -329,12 +333,12 @@ for val in samples_list['Data']['list']:
         photon_pt = data['photon_pt']
         data = data[~cut_photon_pt(photon_pt)]
 
-        data = data[~cut_isolation_pt(data['photon_ptcone20'],data['photon_pt'])]
+        data = data[~cut_isolation_pt(data['photon_ptcone30'],data['photon_pt'])]
 
         photon_eta = data['photon_eta']
         data = data[~cut_photon_eta_transition(photon_eta)]
 
-        data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
+        data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_E'])
 
         data = data[~cut_mass(data['mass'])]
 

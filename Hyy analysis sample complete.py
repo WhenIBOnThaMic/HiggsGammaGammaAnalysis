@@ -1,14 +1,5 @@
 # -*- coding: utf-8 -*-
-"""HyyAnalysis.ipynb
 
-
-
-# Commented out IPython magic to ensure Python compatibility.
-#install required packages
-
-
-
-"""
 import os
 import uproot # for reading .root files
 import time # to measure time to analyse
@@ -46,7 +37,7 @@ samples_list = atom.build_data_dataset(skim, protocol='https')
 """Let's try accessing `data15_periodD` in the ATLAS Open Data directory as an example."""
 
 # We shall use the first entry in 'list', 'data15_periodD'
-value = samples_list['Data']['list'][2]
+value = samples_list['Data']['list'][0]
 print(f"{value = }")
 
 # This is now appended to our file path to retrieve the data_A.4lep.root file
@@ -59,7 +50,7 @@ Details on the variables in the dictionary can be viewed [here](https://cds.cern
 More information on trees can be viewed [here](https://uproot.readthedocs.io/en/latest/uproot.behaviors.TTree.TTree.html) and [here](https://hsf-training.github.io/hsf-training-uproot-webpage/03-trees/index.html).
 """
 print("Data directory?")
-subdirectory = input()
+subdirectory = "data15and16"
 print("Accessing" + subdirectory)
 
 # Accessing the file from the online database (":analysis" opens the tree in a desired manner)
@@ -233,6 +224,7 @@ for data in tree.iterate(variables, library="ak"):
 
 # turn sample_data back into an awkward array
 data15_periodD = ak.concatenate(sample_data)
+print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 """We can now plot the data using Matplotlib.
 The data will be turned into a histogram,
