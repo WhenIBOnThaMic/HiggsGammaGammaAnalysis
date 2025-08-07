@@ -12,6 +12,10 @@ pt is important because:
     p along the z axis might just be leftover momentum from the 2 original proton beams
     pt (p along the xy axes) is always resulted from a collision - thus, pt signifies a process caused by the collision (an event)
 
+7/8:
+to do:  - change x axis from invariant mass to energy
+        - finish bang ke hoach
+        - 
 
 
 
