@@ -1,15 +1,11 @@
 # -*- coding: utf-8 -*-
-"""HyyAnalysis_MeV.ipynb
 
-# Commented out IPython magic to ensure Python compatibility.
-#install required packages
-"""
 import os
 import uproot # for reading .root files
 import time # to measure time to analyse
 import math # for mathematical functions such as square root
 import awkward as ak # for handling complex and nested data structures efficiently
-import numpy as np # for numerical calculations such as histogramming
+import numpy as np # # for numerical calculations such as histogramming
 import matplotlib.pyplot as plt # for plotting
 from matplotlib.ticker import MaxNLocator,AutoMinorLocator # for minor ticks
 from lmfit.models import PolynomialModel, GaussianModel # for the signal and background fits
@@ -24,7 +20,7 @@ We will use the [atlasopenmagic](https://opendata.atlas.cern/docs/data/atlasopen
 
 import atlasopenmagic as atom
 atom.available_releases()
-atom.set_release('2020e-13tev')
+atom.set_release('2025e-13tev-beta')
 
 """We would like to load the Open Data ntuples which already have been selected (skimmed) to contain at least two photons."""
 
@@ -41,7 +37,7 @@ samples_list = atom.build_data_dataset(skim, protocol='https')
 """Let's try accessing `data15_periodD` in the ATLAS Open Data directory as an example."""
 
 # We shall use the first entry in 'list', 'data15_periodD'
-value = samples_list['Data']['list'][2]
+value = samples_list['Data']['list'][0]
 print(f"{value = }")
 
 # This is now appended to our file path to retrieve the data_A.4lep.root file
@@ -54,7 +50,7 @@ Details on the variables in the dictionary can be viewed [here](https://cds.cern
 More information on trees can be viewed [here](https://uproot.readthedocs.io/en/latest/uproot.behaviors.TTree.TTree.html) and [here](https://hsf-training.github.io/hsf-training-uproot-webpage/03-trees/index.html).
 """
 print("Data directory?")
-subdirectory = "data2020"
+subdirectory = "data15and16"
 print("Accessing" + subdirectory)
 
 # Accessing the file from the online database (":analysis" opens the tree in a desired manner)
@@ -62,11 +58,12 @@ if local_files:
     local_filename = data15_periodD.split("/")[-1]
     print(f"ACCESSING SAMPLE: {data15_periodD} to {local_filename} ...")
     file_path = os.path.join(subdirectory, local_filename)
-    tree = uproot.open(file_path + ":mini")
+    tree = uproot.open(file_path + ":analysis")
 else: # Stream files
     tree = uproot.open(data15_periodD + ":analysis")
 # The number of entries in the tree can be viewed
 print("The number of entries in the tree are:", tree.num_entries)
+print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 # All the information stored in the tree can be viewed using the .keys() method.
 print("The information stored in the tree is:", tree.keys())
@@ -75,22 +72,22 @@ print("The information stored in the tree is:", tree.keys())
 We can access this from our tree using the key `photon_e`.
 """
 
-tree["photon_E"].arrays()
+tree["photon_e"].arrays()
 
-"""Depending on the analysis, some variables are more relevant than others, providing directly or indirectly better discrimination of the signal with respect to the backgrounds than others.
+"""Depending on the analysis, some variables are more revelant than others, providing directly or indirectly better discrimination of the signal with respect to the backgrounds than others.
 The most important variables for the $H \rightarrow \gamma\gamma$ analysis can be stored in a list and retrieved later from the tree, and correspond to the following:
 """
 
-variables = ["photon_pt","photon_eta","photon_phi","photon_E",
-                            "photon_isTightID","photon_ptcone30"]
+variables = ["photon_pt","photon_eta","photon_phi","photon_e",
+                            "photon_isTightID","photon_ptcone20"]
 
 """Now that we understand how to access the information in the `data15_periodD` tree, we can begin our analysis. As mentioned in the introduction, there are two key steps to complete for each event entry:
 1. **Cuts** - we need to account for photons selection rules in the event.
 Based on the [Higgs boson discovery paper](https://www.sciencedirect.com/science/article/pii/S037026931200857X) and the [Higgs boson decay to photons measurement paper](https://journals.aps.org/prd/abstract/10.1103/PhysRevD.98.052005), one can define some main selection criteria:
 - Photon candidates are required to pass identification criteria because there is a risk of misidentifying jets and other particles that can mimic photon signals as actual photons.
-- The leading (sub-leading) photon candidate is required to have $E_t$ (transverse energy) > 50000 MeV (30000 MeV) because background processes frequently generate photons with lower $E_t$. By setting these constraints, we can reduce the impact of background processes and thereby improve the signal-to-background ratio. Given that photons are massless particles, enforcing these requirements on transverse energy is effectively equivalent to enforcing them on transverse momentum.
-- Photon candidates are required to have a calorimeter isolation, consisting of the sum of the transverse energies of energy clusters in the calorimeter around a spatial cone centered around the photon, in order to make sure the photons detected are not originating from jets. Additional photon transverse energy relative to the diphoton mass isolation is also required.
-- Since the transition between the barrel and end-cap of the calorimeter can introduce uncertainties in the energy measurements of particles this issue is resolved by excluding the calorimeter barrel/end-cap transition region 1.37 < |η| < 1.52.
+- The leading (sub-leading) photon candidate is required to have $E_t$ (transverse energy) > 50 GeV (30 GeV) because background processes frequently generate photons with lower $E_t$. By setting these constraints, we can reduce the impact of background processes and thereby improve the signal-to-background ratio. Given that photons are massless particles, enforcing these requirements on transverse energy is effectively equivalent to enforcing them on transverse momentum.
+- Photon candidates are required to have a calorimeter isolation, consisting on the sum of the transverse energies of energy clusters in the calorimeter around a spatial cone centered around the photon, in order to make sure the photons detected are not originating from jets. Additional photon transverse energy relative to the diphoton mass isolation is also required.
+- Since the transition between the the barrel and end-cap of the calorimeter can introduce uncertainties in the energy measurements of particles this issue is resolved by excluding the calorimeter barrel/end-cap transition region 1.37 < |η| < 1.52.
 
 We need to filter the data such that in each event, the criteria mentioned above are satisfied.
 
@@ -116,15 +113,15 @@ print(f"Apply cut based on reconstruction quality requirements?{photon_reconstru
 
 # Cut on the transverse momentum
 photon_pt = entry['photon_pt']
-# Only the events where the leading photon has transverse momentum (pt) > 50000 MeV and the sub-leading photon has pt > 30000 MeV are kept
+# Only the events where the leading photon has transverse momentum (pt) > 50 GeV and the sub-leading photon has pt > 30 GeV are kept
 # Since the two photons for each entry are ordered, the first photon is the leading one and the second one is the sub-leading one
-photon_pt_cut_bool = (photon_pt[:,0] < 50000) | (photon_pt[:,1] < 30000)
+photon_pt_cut_bool = (photon_pt[:,0] < 50) | (photon_pt[:,1] < 30)
 print("The transverse momentum of the two photons:", photon_pt[:,0], photon_pt[:,1])
 print(f"Apply cut based on the transverse momentum requirements?{photon_pt_cut_bool}")
 
 # Cut on the calorimeter isolation
-photon_ptcone20 = entry['photon_ptcone30']
-# Only the events where the individual photon calorimeter isolation is less than 5.5% are kept
+photon_ptcone20 = entry['photon_ptcone20']
+# Only the events where the invidivual photon calorimeter isolation is less than 5.5% are kept
 photon_caloiso_cut_bool = (((photon_ptcone20[:,0]/photon_pt[:,0]) > 0.055) | ((photon_ptcone20[:,1]/photon_pt[:,1]) > 0.055))
 print("The calorimeter isolation of the two photons:", (photon_ptcone20[:,0]/photon_pt[:,0]), (photon_ptcone20[:,1]/photon_pt[:,1]))
 print(f"Apply cut based on the calorimeter isolation requirements?{photon_caloiso_cut_bool}")
@@ -139,14 +136,16 @@ print("The eta of the two photons:", photon_eta[:,0], photon_eta[:,1])
 print(f"Apply cut based on the eta requirements?{photon_eta_cut_bool}")
 
 # This calculates the invariant mass of the 2-photon state
-p4 = vector.zip({"pt": entry['photon_pt'], "eta": entry['photon_eta'], "phi": entry['photon_phi'], "e": entry['photon_E']})
+p4 = vector.zip({"pt": entry['photon_pt'], "eta": entry['photon_eta'], "phi": entry['photon_phi'], "e": entry['photon_e']})
 invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
-photon_es=entry['photon_E']
+photon_es=entry['photon_e']
 print("Photon energies:", photon_es)
-print(f"The invariant mass of the 2-photon state is: {invariant_mass} MeV")
+print(f"The invariant mass of the 2-photon state is: {invariant_mass} GeV")
+
+
 
 # Cut on the invariant mass based isolation
-# Only the events where the individual photon invariant mass based isolation is larger than 35% are kept
+# Only the events where the invididual photon invariant mass based isolation is larger than 35% are kept
 photon_massiso_cut_bool = ((photon_pt[:,0]/invariant_mass) < 0.35) | ((photon_pt[:,1]/invariant_mass) < 0.35)
 print("The invariant mass based isolation of the two photons:", (photon_pt[:,0]/invariant_mass), (photon_pt[:,1]/invariant_mass))
 print(f"Apply cut based on the invariant mass based isolation requirements?{photon_massiso_cut_bool}")
@@ -162,17 +161,17 @@ def cut_photon_reconstruction(photon_isTightID):
 
 # Cut on the transverse momentum
 def cut_photon_pt(photon_pt):
-    # Only the events where photon_pt[0] > 50000 MeV and photon_pt[1] > 30000 MeV are kept
-    return (photon_pt[:,0] < 50000) | (photon_pt[:,1] < 30000)
+# Only the events where photon_pt[0] > 50 GeV and photon_pt[1] > 30 GeV are kept
+    return (photon_pt[:,0] < 50) | (photon_pt[:,1] < 30)
 
 # Cut on the energy isolation
 def cut_isolation_pt(photon_ptcone20, photon_pt):
-    # Only the events where the calorimeter isolation is less than 5.5% are kept
+# Only the events where the calorimeter isolation is less than 5.5% are kept
     return ((photon_ptcone20[:,0]/photon_pt[:,0]) > 0.055) | ((photon_ptcone20[:,1]/photon_pt[:,1]) > 0.055)
 
 # Cut on the pseudorapidity in barrel/end-cap transition region
 def cut_photon_eta_transition(photon_eta):
-    # Only the events where modulus of photon_eta is outside the range 1.37 to 1.52 are kept
+# Only the events where modulus of photon_eta is outside the range 1.37 to 1.52 are kept
     condition_0 = (np.abs(photon_eta[:, 0]) < 1.52) & (np.abs(photon_eta[:, 0]) > 1.37)
     condition_1 = (np.abs(photon_eta[:, 1]) < 1.52) & (np.abs(photon_eta[:, 1]) > 1.37)
     return condition_0 | condition_1
@@ -180,7 +179,7 @@ def cut_photon_eta_transition(photon_eta):
 # This function calculates the invariant mass of the 2-photon state
 def calc_mass(photon_pt, photon_eta, photon_phi, photon_e):
     p4 = vector.zip({"pt": photon_pt, "eta": photon_eta, "phi": photon_phi, "e": photon_e})
-    invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
+    invariant_mass = (p4[:, 0] + p4[:, 1]).pt # .M calculates the invariant mass
     return invariant_mass
 
 # Cut on null diphoton invariant mass
@@ -188,19 +187,21 @@ def cut_mass(invariant_mass):
     return (invariant_mass == 0)
 
 # Cut on diphoton invariant mass based isolation
-# Only the events where the individual photon invariant mass based isolation is larger than 35% are kept
+# Only the events where the invididual photon invariant mass based isolation is larger than 35% are kept
 def cut_iso_mass(photon_pt, invariant_mass):
     return ((photon_pt[:,0]/invariant_mass) < 0.35) | ((photon_pt[:,1]/invariant_mass) < 0.35)
 
 """You may verify on your own that these functions give the same outputs as the previous code block.
-Now, we shall apply these functions over the entire data tree using a `for` loop.
+Now,
+    we shall apply these functions over the entire data tree using a `for` loop.
 """
 
 # Define empty list to hold all data for this sample
 sample_data = []
-amountLoopedOver = 0
+
 # Perform the cuts for each data entry in the tree
 for data in tree.iterate(variables, library="ak"):
+
     # data[~boolean] is used to remove entries from the data set
     photon_isTightID = data['photon_isTightID']
     data = data[~cut_photon_reconstruction(photon_isTightID)]
@@ -208,12 +209,12 @@ for data in tree.iterate(variables, library="ak"):
     photon_pt = data['photon_pt']
     data = data[~cut_photon_pt(photon_pt)]
 
-    data = data[~cut_isolation_pt(data['photon_ptcone30'],data['photon_pt'])]
+    data = data[~cut_isolation_pt(data['photon_ptcone20'],data['photon_pt'])]
 
     photon_eta = data['photon_eta']
     data = data[~cut_photon_eta_transition(photon_eta)]
 
-    data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_E'])
+    data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
 
     data = data[~cut_mass(data['mass'])]
 
@@ -224,20 +225,20 @@ for data in tree.iterate(variables, library="ak"):
 
 # turn sample_data back into an awkward array
 data15_periodD = ak.concatenate(sample_data)
-
 print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 """We can now plot the data using Matplotlib.
-The data will be turned into a histogram, with bins of width 1000 MeV.
+The data will be turned into a histogram,
+    with bins of width 3 GeV.
 Note that much of the code written here is meant for the aesthetics of the plot.
 """
 
 # x-axis range of the plot
-xmin = 100000 #MeV
-xmax = 160000 #MeV
+xmin = 0 #GeV
+xmax = 300 #GeV
 
 # Histogram bin setup
-step_size = 1500 #MeV
+step_size = 10 #GeV
 bin_edges = np.arange(start=xmin, # The interval includes this value
                     stop=xmax+step_size, # The interval doesn't include this value
                     step=step_size ) # Spacing between values
@@ -249,6 +250,7 @@ bin_centres = np.arange(start=xmin+step_size/2, # The interval includes this val
 data_x,_ = np.histogram(ak.to_numpy(data15_periodD),
                         bins=bin_edges ) # histogram the data
 data_x_errors = np.sqrt( data_x ) # statistical error on the data
+
 
 # *************
 # Main plot
@@ -273,11 +275,11 @@ main_axes.tick_params(which='both', # ticks on both x and y axes
                         right=True ) # draw ticks on right axis
 
 # x-axis label
-main_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [MeV]',
+main_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [GeV]',
                     fontsize=13, x=1, horizontalalignment='right' )
 
 # write y-axis label for main axes
-main_axes.set_ylabel('Events / '+str(step_size)+' MeV',
+main_axes.set_ylabel('Events / '+str(step_size)+' GeV',
                         y=1, horizontalalignment='right')
 
 # set y-axis limits for main axes
@@ -290,13 +292,15 @@ main_axes.yaxis.set_minor_locator( AutoMinorLocator() )
 main_axes.legend( frameon=False ); # no box around the legend
 
 plt.show()
-"""Great, we managed to plot `data15_periodD`!
+"""Great,
+    we managed to plot `data15_periodD`!
 Now that we have understood how to manage the data, apply the cuts and calculate the mass, we can proceed to analyze the data!
 
 ## Final Analysis
 
 For the final analysis, we'll begin by applying the cuts and calculating the invariant masses across all the data. Once that's done, we'll fit the data to uncover the Higgs boson peak. Let's kick things off by applying the cuts and calculating those invariant masses!
 """
+
 
 # Controls the fraction of all the events analysed
 fraction = 1 # all of the data is used to run this analysis (implemented in the loop over the tree)
@@ -311,14 +315,14 @@ for val in samples_list['Data']['list']:
     # Print which sample is being processed
     print('Processing '+val+' samples')
 
-    fileString = val # file name to open
+    fileString = val# file name to open
 
     # Open file
     if local_files:
         # Download the file, use a local copy
         local_filename = fileString.split("/")[-1]
         file_path = os.path.join(subdirectory, local_filename)
-        tree = uproot.open(file_path + ":mini")
+        tree = uproot.open(file_path + ":analysis")
     else: # Stream files
         tree = uproot.open(fileString + ":analysis")
 
@@ -333,12 +337,12 @@ for val in samples_list['Data']['list']:
         photon_pt = data['photon_pt']
         data = data[~cut_photon_pt(photon_pt)]
 
-        data = data[~cut_isolation_pt(data['photon_ptcone30'],data['photon_pt'])]
+        data = data[~cut_isolation_pt(data['photon_ptcone20'],data['photon_pt'])]
 
         photon_eta = data['photon_eta']
         data = data[~cut_photon_eta_transition(photon_eta)]
 
-        data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_E'])
+        data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
 
         data = data[~cut_mass(data['mass'])]
 
@@ -369,14 +373,14 @@ pars = polynomial_mod.guess(data_x, # data to use to guess parameter values
 # set initial guesses for the parameters of the Gaussian model
 pars += gaussian_mod.guess(data_x, # data to use to guess parameter values
                         x=bin_centres, amplitude=100,
-                        center=125000, sigma=2000 ) # center and sigma scaled to MeV
+                        center=125, sigma=2 )
 
 model = polynomial_mod + gaussian_mod # combined model
 
 # fit the model to the data
 out = model.fit(data_x, # data to be fit
                 pars, # guesses for the parameters
-                x=bin_centres, weights=1/data_x_errors )
+                x=bin_centres, weights=1/data_x_errors ) #ASK
 
 # background part of fit
 params_dict = out.params.valuesdict() # get the parameters from the fit to data
@@ -407,7 +411,7 @@ main_axes.errorbar(x=bin_centres, y=data_x, yerr=data_x_errors,
 main_axes.plot(bin_centres, # x
             out.best_fit, # y
             '-r', # single red line
-            label='Sig+Bkg Fit ($m_H=125000$ MeV)' )
+            label='Sig+Bkg Fit ($m_H=125$ GeV)' )
 
 # plot the background only fit
 main_axes.plot(bin_centres, # x
@@ -429,7 +433,7 @@ main_axes.tick_params(which='both', # ticks on both x and y axes
                     right=True ) # draw ticks on right axis
 
 # write y-axis label for main
-main_axes.set_ylabel('Events / '+str(step_size)+' MeV',
+main_axes.set_ylabel('Events / '+str(step_size)+' GeV',
                     horizontalalignment='right')
 
 # set the y-axis limit for the main axes
@@ -473,6 +477,7 @@ plt.text(0.2, # x
 main_axes.legend(frameon=False, # no box around the legend
                 loc='lower left' ) # legend location
 
+
 # *************
 # Data-Bkg plot
 # *************
@@ -504,7 +509,7 @@ sub_axes.set_xlim( left=xmin, right=xmax )
 sub_axes.xaxis.set_minor_locator( AutoMinorLocator() )
 
 # x-axis label
-sub_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [MeV]',
+sub_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [GeV]',
                     x=1, horizontalalignment='right',
                     fontsize=13 )
 
@@ -520,14 +525,16 @@ sub_axes.yaxis.set_minor_locator( AutoMinorLocator() )
 # y-axis label on the sub axes
 sub_axes.set_ylabel( 'Events-Bkg' )
 
+
 # Generic features for both plots
 main_axes.yaxis.set_label_coords( -0.09, 1 ) # x,y coordinates of the y-axis label on the main axes
 sub_axes.yaxis.set_label_coords( -0.09, 0.5 ) # x,y coordinates of the y-axis label on the sub axes
 
 plt.show()
-"""And there it is — a clear peak in the invariant mass spectrum around 125000 MeV, signaling the presence of the Higgs boson!
+"""And there it is — a clear peak in the invariant mass spectrum around 125 GeV, signaling the presence of the Higgs boson!
 
-This represents a very close result to the one obtained by ATLAS in [Higgs decay to photons measurement paper](https://journals.aps.org/prd/abstract/10.1103/PhysRevD.98.052005).
+This represents a very close result to the one obtained by ATLAS in [Higgs decay to photons measurement paper](https://journals.aps.org/prd/abstract/10.1103/PhysRevD.98.052005), which can be seen below:
+<CENTER><img src="https://github.com/atlas-outreach-data-tools/notebooks-collection-opendata/blob/master/13-TeV-examples/uproot_python/images/ImagesHiggs/HyyPaper.png?raw=1" style="width:50%"></CENTER>
 
 While our main task may be done, there's still more to explore. Here are some additional tasks you can try with this notebook:
 * Check how many events are being thrown away by each cut in '[Applying a cut](#applying_cut)'
@@ -539,3 +546,6 @@ While our main task may be done, there's still more to explore. Here are some ad
 * Try different functions for the fit in '[Plotting](#plotting)'
 * Your idea!
 """
+
+
+
