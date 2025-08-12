@@ -387,7 +387,7 @@ main_axes.yaxis.set_minor_locator( AutoMinorLocator() )
 
 # draw the legend
 main_axes.legend( frameon=False ); # no box around the legend
-
+plt.show()
 """Great,
     we managed to plot `data15_periodD`!
 Now that we have understood how to manage the data, apply the cuts and calculate the mass, we can proceed to analyze the data!

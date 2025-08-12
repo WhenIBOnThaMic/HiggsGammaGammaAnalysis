@@ -63,7 +63,6 @@ else: # Stream files
     tree = uproot.open(data15_periodD + ":analysis")
 # The number of entries in the tree can be viewed
 print("The number of entries in the tree are:", tree.num_entries)
-print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 # All the information stored in the tree can be viewed using the .keys() method.
 print("The information stored in the tree is:", tree.keys())
@@ -179,7 +178,7 @@ def cut_photon_eta_transition(photon_eta):
 # This function calculates the invariant mass of the 2-photon state
 def calc_mass(photon_pt, photon_eta, photon_phi, photon_e):
     p4 = vector.zip({"pt": photon_pt, "eta": photon_eta, "phi": photon_phi, "e": photon_e})
-    invariant_mass = (p4[:, 0] + p4[:, 1]).pt # .M calculates the invariant mass
+    invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
     return invariant_mass
 
 # Cut on null diphoton invariant mass
@@ -234,11 +233,11 @@ Note that much of the code written here is meant for the aesthetics of the plot.
 """
 
 # x-axis range of the plot
-xmin = 0 #GeV
-xmax = 300 #GeV
+xmin = 100 #GeV
+xmax = 160 #GeV
 
 # Histogram bin setup
-step_size = 10 #GeV
+step_size = 1 #GeV
 bin_edges = np.arange(start=xmin, # The interval includes this value
                     stop=xmax+step_size, # The interval doesn't include this value
                     step=step_size ) # Spacing between values

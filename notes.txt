@@ -14,8 +14,13 @@ pt is important because:
 
 7/8:
 to do:  - change x axis from invariant mass to energy
-        - finish bang ke hoach
-        - 
+        - finish bang ke hoach (technically done)
+line 167 pending
 
+8/8: run at home:
+PS C:\Users\hoang> cd "D:\Pythong sutff\mcdata15and16"
+PS D:\Pythong sutff\mcdata15and16>  cernopendata-client download-files --recid 93922
 
+by photon pt: leading and subleading (logscale y-axis)
+by photon eta: leading and subleading
 

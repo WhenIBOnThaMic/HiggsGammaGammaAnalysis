@@ -293,7 +293,7 @@ main_axes.set_ylabel('Events / '+str(step_size)+' GeV',
                         y=1, horizontalalignment='right')
 
 # set y-axis limits for main axes
-main_axes.set_ylim( bottom=0, top=np.amax(data_x)*1.6 )
+main_axes.set_ylim( bottom=0, top=np.amax(data_x)*1.6 ) #cpmsider for delete
 
 # add minor ticks on y-axis for main axes
 main_axes.yaxis.set_minor_locator( AutoMinorLocator() )
