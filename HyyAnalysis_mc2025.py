@@ -13,7 +13,10 @@ import vector #to use vectors
 import requests # for HTTP access
 import aiohttp # HTTP client support
 
+"""## Example 1: Reading data
 
+We will use the [atlasopenmagic](https://opendata.atlas.cern/docs/data/atlasopenmagic) to access the open data directly from the ATLAS OpenData Portal so no need to download any samples. First we import the module and load the Open Data release.
+"""
 
 import atlasopenmagic as atom
 atom.available_releases()
@@ -29,7 +32,7 @@ local_files = True
 
 """The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, as well as the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
 
-samples_list = atom.build_data_dataset(skim, protocol='https')
+samples_list = atom.build_mc_dataset(skim, protocol='https')
 
 """Let's try accessing `data15_periodD` in the ATLAS Open Data directory as an example."""
 

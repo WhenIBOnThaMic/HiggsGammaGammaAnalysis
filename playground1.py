@@ -31,13 +31,16 @@ skim = "GamGam"
 local_files = True
 
 """The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, as well as the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
+local_folder = "D:\Pythong sutff\mcdata15and16\93922"  # Replace with the actual path to your folder
 
-samples_list = atom.build_data_dataset(skim, protocol='https')
+# Get a list of all .root files in the local folder
+samples_list = [os.path.join(local_folder, f) for f in os.listdir(local_folder) if f.endswith('.root')]
+print(len(samples_list), "samples found in the local folder.")
 
 """Let's try accessing `data15_periodD` in the ATLAS Open Data directory as an example."""
 
 # We shall use the first entry in 'list', 'data15_periodD'
-value = samples_list['Data']['list'][0]
+value = samples_list[0]
 print(f"{value = }")
 
 # This is now appended to our file path to retrieve the data_A.4lep.root file
@@ -309,7 +312,7 @@ all_data = []
 sample_data = []
 
 # Loop over each file
-for val in samples_list['Data']['list']:
+for val in samples_list:
 
     # Print which sample is being processed
     print('Processing '+val+' samples')
