@@ -31,7 +31,7 @@ skim = "GamGam"
 local_files = True
 
 """The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, as well as the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
-local_folder = "D:\Pythong sutff\mcdata15and16\93922"  # Replace with the actual path to your folder
+local_folder = "D:\Pythong sutff\mcdata15and16\inuse"  # Replace with the actual path to your folder
 
 # Get a list of all .root files in the local folder
 samples_list = [os.path.join(local_folder, f) for f in os.listdir(local_folder) if f.endswith('.root')]
@@ -450,14 +450,14 @@ main_axes.yaxis.get_major_ticks()[0].set_visible(False)
 
 # Add text 'ATLAS Open Data' on plot
 plt.text(0.2, # x
-        0.92, # y
+        0.42, # y
         'ATLAS Open Data', # text
         transform=main_axes.transAxes, # coordinate system used is that of main_axes
         fontsize=13 )
 
 # Add text 'for education' on plot
 plt.text(0.2, # x
-        0.86, # y
+        0.36, # y
         'for education', # text
         transform=main_axes.transAxes, # coordinate system used is that of main_axes
         style='italic',
@@ -466,13 +466,13 @@ plt.text(0.2, # x
 lumi = 36.1
 lumi_used = str(lumi*fraction) # luminosity to write on the plot
 plt.text(0.2, # x
-        0.8, # y
-        '$\sqrt{s}$=13 TeV,$\int$L dt = '+lumi_used+' fb$^{-1}$', # text
+        0.3, # y
+        '$\sqrt{s}$=13 TeV,$\int$L dt =  fb$^{-1}$', # text
         transform=main_axes.transAxes ) # coordinate system used is that of main_axes
 
 # Add a label for the analysis carried out
 plt.text(0.2, # x
-        0.74, # y
+        0.24, # y
         r'$H \rightarrow \gamma\gamma$', # text
         transform=main_axes.transAxes ) # coordinate system used is that of main_axes
 
