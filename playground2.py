@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 
 import os
-import uproot # for reading .root files
-import time # to measure time to analyse
-import math # for mathematical functions such as square root
-import awkward as ak # for handling complex and nested data structures efficiently
-import numpy as np # # for numerical calculations such as histogramming
-import matplotlib.pyplot as plt # for plotting
-from matplotlib.ticker import MaxNLocator,AutoMinorLocator # for minor ticks
-import vector #to use vectors
-import requests # for HTTP access
-import aiohttp # HTTP client support
+import uproot  # for reading .root files
+import time  # to measure time to analyse
+import math  # for mathematical functions such as square root
+import awkward as ak  # for handling complex and nested data structures efficiently
+import numpy as np  # for numerical calculations such as histogramming
+import matplotlib.pyplot as plt  # for plotting
+from matplotlib.ticker import MaxNLocator, AutoMinorLocator  # for minor ticks
+import vector  # to use vectors
+import requests  # for HTTP access
+import aiohttp  # HTTP client support
 
 """## Example 1: Reading data
 
@@ -29,19 +29,26 @@ skim = "GamGam"
 # Get the files locally, rather than streaming the data (easier on the upstream servers)
 local_files = True
 
-"""The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, as well as the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
+"""The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, and the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
+local_folder = "D:\Pythong sutff\mcdata15and16\Higgs"  # First directory (original)
+local_folder2 = "D:\Pythong sutff\mcdata15and16\Higgsless"  # Second directory (replace with your actual path)
 
-samples_list = atom.build_data_dataset(skim, protocol='https')
+# Get a list of all .root files in the first local folder
+samples_list = [os.path.join(local_folder, f) for f in os.listdir(local_folder) if f.endswith('.root')]
+print(len(samples_list), "samples found in the first local folder.")
+
+# Get a list of all .root files in the second local folder
+samples_list2 = [os.path.join(local_folder2, f) for f in os.listdir(local_folder2) if f.endswith('.root')]
+print(len(samples_list2), "samples found in the second local folder.")
 
 """Let's try accessing `data15_periodD` in the ATLAS Open Data directory as an example."""
 
 # We shall use the first entry in 'list', 'data15_periodD'
-value = samples_list['Data']['list'][0]
+value = samples_list[0]
 print(f"{value = }")
 
 # This is now appended to our file path to retrieve the data_A.4lep.root file
 data15_periodD = value #path + "Data/" + value + ".root"
-print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 """Next, let's open the `data15_periodD` file to examine its contents. The file, known as a `tree`, contains multiple entries, each representing an event. For each event, a dictionary stores all relevant information with keys, such as the event number (`eventNumber`), the photon transverse momentum (`photon_pt`), and more.
 
@@ -55,15 +62,12 @@ print("Accessing" + subdirectory)
 
 # Accessing the file from the online database (":analysis" opens the tree in a desired manner)
 if local_files:
-    local_filename = data15_periodD.split("/")[-1]
-    print(f"ACCESSING SAMPLE: {data15_periodD} to {local_filename} ...")
-    file_path = os.path.join(subdirectory, local_filename)
-    tree = uproot.open(file_path + ":analysis")
+    # Use full path directly for local files
+    tree = uproot.open(data15_periodD + ":analysis")
 else: # Stream files
     tree = uproot.open(data15_periodD + ":analysis")
 # The number of entries in the tree can be viewed
 print("The number of entries in the tree are:", tree.num_entries)
-print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 # All the information stored in the tree can be viewed using the .keys() method.
 print("The information stored in the tree is:", tree.keys())
@@ -91,7 +95,10 @@ Based on the [Higgs boson discovery paper](https://www.sciencedirect.com/science
 
 We need to filter the data such that in each event, the criteria mentioned above are satisfied.
 
-2. **pt calculation** - the data to be plotted is the di-photon transverse momentum, which can be calculated using the vector array method `.pt` on the sum of the photon 4-momenta: (`photon_pt`,`photon_eta`,`photon_phi`,`photon_e`).
+2. **Mass calculation** - the data to be plotted is the di-photon invariant mass, which can be calculated using the equation: $$m_{\gamma\gamma} = \sqrt{E^2_\text{tot}-\mathbf{p}_\text{tot}\cdot\mathbf{p}_\text{tot}}$$
+in units where $c=1$.
+$E_\text{tot}$ is the total energy and $\mathbf{p}_\text{tot}$ is the total momentum.
+This calculation is performed using the vector array method `.M` on the sum of the photon 4-momenta: (`photon_pt`,`photon_eta`,`photon_phi`,`photon_e`).
 
 From this,
     we can see why we chose those six important variables earlier.
@@ -139,10 +146,6 @@ photon_es=entry['photon_e']
 print("Photon energies:", photon_es)
 print(f"The invariant mass of the 2-photon state is: {invariant_mass} GeV")
 
-# This calculates the transverse momentum of the 2-photon system
-pt_gg = (p4[:, 0] + p4[:, 1]).pt
-print(f"The transverse momentum of the 2-photon system is: {pt_gg} GeV")
-
 
 
 # Cut on the invariant mass based isolation
@@ -183,12 +186,6 @@ def calc_mass(photon_pt, photon_eta, photon_phi, photon_e):
     invariant_mass = (p4[:, 0] + p4[:, 1]).M # .M calculates the invariant mass
     return invariant_mass
 
-# This function calculates the transverse momentum of the 2-photon system
-def calc_pt_gg(photon_pt, photon_eta, photon_phi, photon_e):
-    p4 = vector.zip({"pt": photon_pt, "eta": photon_eta, "phi": photon_phi, "e": photon_e})
-    pt_gg = (p4[:, 0] + p4[:, 1]).pt
-    return pt_gg
-
 # Cut on null diphoton invariant mass
 def cut_mass(invariant_mass):
     return (invariant_mass == 0)
@@ -227,10 +224,8 @@ for data in tree.iterate(variables, library="ak"):
 
     data = data[~cut_iso_mass(data['photon_pt'], data['mass'])]
 
-    data['pt_gg'] = calc_pt_gg(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
-
     # Append data to the whole sample data list
-    sample_data.append(data['pt_gg'])
+    sample_data.append(data['mass'])
 
 # turn sample_data back into an awkward array
 data15_periodD = ak.concatenate(sample_data)
@@ -238,16 +233,16 @@ print(f"Amount of entries in data15_periodD: {len(data15_periodD)}")
 
 """We can now plot the data using Matplotlib.
 The data will be turned into a histogram,
-    with bins of width 10 GeV.
+    with bins of width 3 GeV.
 Note that much of the code written here is meant for the aesthetics of the plot.
 """
 
 # x-axis range of the plot
-xmin = 0 #GeV
-xmax = 300 #GeV
+xmin = 100 #GeV
+xmax = 160 #GeV
 
 # Histogram bin setup
-step_size = 10 #GeV
+step_size = 1 #GeV
 bin_edges = np.arange(start=xmin, # The interval includes this value
                     stop=xmax+step_size, # The interval doesn't include this value
                     step=step_size ) # Spacing between values
@@ -265,8 +260,7 @@ data_x_errors = np.sqrt( data_x ) # statistical error on the data
 # Main plot
 # *************
 main_axes = plt.gca() # get current axes
-main_axes.set_yscale('log') #make the y axis logarithmic
-main_axes.set_ylim(bottom=1, top=np.amax(data_x)*1.5)
+
 # plot the data points
 main_axes.errorbar(x=bin_centres, y=data_x, yerr=data_x_errors,
                     fmt='ko', # 'k' means black and 'o' is for circles
@@ -285,7 +279,7 @@ main_axes.tick_params(which='both', # ticks on both x and y axes
                         right=True ) # draw ticks on right axis
 
 # x-axis label
-main_axes.set_xlabel(r'di-photon transverse momentum $p_{\mathrm{T}}^{\gamma\gamma}$ [GeV]',
+main_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [GeV]',
                     fontsize=13, x=1, horizontalalignment='right' )
 
 # write y-axis label for main axes
@@ -304,24 +298,22 @@ main_axes.legend( frameon=False ); # no box around the legend
 plt.show()
 """Great,
     we managed to plot `data15_periodD`!
-Now that we have understood how to manage the data, apply the cuts and calculate the pt, we can proceed to analyze the data!
+Now that we have understood how to manage the data, apply the cuts and calculate the mass, we can proceed to analyze the data!
 
 ## Final Analysis
 
-For the final analysis, we'll begin by applying the cuts and calculating the transverse momenta across all the data. Once that's done, we'll plot the histogram. Let's kick things off by applying the cuts and calculating those transverse momenta!
+For the final analysis, we'll begin by applying the cuts and calculating the invariant masses across all the data. Once that's done, we'll plot the data without any fitting.
 """
-
 
 # Controls the fraction of all the events analysed
 fraction = 1 # all of the data is used to run this analysis (implemented in the loop over the tree)
              # reduce this if you want the code to run quicker
 
-all_data = []
+# Process first directory
+all_data1 = []
 sample_data = []
-
-# Loop over each file
-for val in samples_list['Data']['list']:
-
+print("Processing samples from first directory...")
+for val in samples_list:
     # Print which sample is being processed
     print('Processing '+val+' samples')
 
@@ -329,16 +321,14 @@ for val in samples_list['Data']['list']:
 
     # Open file
     if local_files:
-        # Download the file, use a local copy
-        local_filename = fileString.split("/")[-1]
-        file_path = os.path.join(subdirectory, local_filename)
-        tree = uproot.open(file_path + ":analysis")
+        # Use full path directly
+        tree = uproot.open(fileString + ":analysis")
     else: # Stream files
         tree = uproot.open(fileString + ":analysis")
 
     numevents = tree.num_entries
 
-    # Perform the cuts for each data entry in the tree and calculate the transverse momentum
+    # Perform the cuts for each data entry in the tree and calculate the invariant mass
     for data in tree.iterate(variables, library="ak", entry_stop=numevents*fraction):
 
         photon_isTightID = data['photon_isTightID']
@@ -358,100 +348,141 @@ for val in samples_list['Data']['list']:
 
         data = data[~cut_iso_mass(data['photon_pt'], data['mass'])]
 
-        data['pt_gg'] = calc_pt_gg(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
-
         # Append data to the whole sample data list
-        sample_data.append(data['pt_gg'])
+        sample_data.append(data['mass'])
 
 # turns sample_data back into an awkward array
-all_data = ak.concatenate(sample_data)
+all_data1 = ak.concatenate(sample_data)
 
-"""We are now ready to plot our data!"""
+# Process second directory (duplicate the loop)
+all_data2 = []
+sample_data = []  # Reset sample_data
+print("Processing samples from second directory...")
+for val in samples_list2:
+    # Print which sample is being processed
+    print('Processing '+val+' samples')
 
-data_x,_ = np.histogram(ak.to_numpy(all_data),
+    fileString = val# file name to open
+
+    # Open file
+    if local_files:
+        # Use full path directly
+        tree = uproot.open(fileString + ":analysis")
+    else: # Stream files
+        tree = uproot.open(fileString + ":analysis")
+
+    numevents = tree.num_entries
+
+    # Perform the cuts for each data entry in the tree and calculate the invariant mass
+    for data in tree.iterate(variables, library="ak", entry_stop=numevents*fraction):
+
+        photon_isTightID = data['photon_isTightID']
+        data = data[~cut_photon_reconstruction(photon_isTightID)]
+
+        photon_pt = data['photon_pt']
+        data = data[~cut_photon_pt(photon_pt)]
+
+        data = data[~cut_isolation_pt(data['photon_ptcone20'],data['photon_pt'])]
+
+        photon_eta = data['photon_eta']
+        data = data[~cut_photon_eta_transition(photon_eta)]
+
+        data['mass'] = calc_mass(data['photon_pt'], data['photon_eta'], data['photon_phi'], data['photon_e'])
+
+        data = data[~cut_mass(data['mass'])]
+
+        data = data[~cut_iso_mass(data['photon_pt'], data['mass'])]
+
+        # Append data to the whole sample data list
+        sample_data.append(data['mass'])
+
+# turns sample_data back into an awkward array
+all_data2 = ak.concatenate(sample_data)
+
+"""We are now ready to plot our data to effectively detect the Higgs boson peak. No fitting is performed."""
+
+# Histogram first dataset
+data_x1,_ = np.histogram(ak.to_numpy(all_data1),
                             bins=bin_edges ) # histogram the data
-data_x_errors = np.sqrt( data_x ) # statistical error on the data
+data_x_errors1 = np.sqrt( data_x1 ) # statistical error on the data
+
+# Histogram second dataset
+data_x2,_ = np.histogram(ak.to_numpy(all_data2),
+                            bins=bin_edges ) # histogram the data
+data_x_errors2 = np.sqrt( data_x2 ) # statistical error on the data
 
 # *************
 # Main plot
 # *************
 main_axes = plt.gca() # get current axes
-main_axes.set_yscale('log') # make the y axis logarithmic
-main_axes.set_ylim(bottom=1, top=np.amax(data_x)*1.5) 
-main_axes.set_xscale('log') # make the x axis logarithmic
+main_axes.set_yscale('log')  # make the y-axis logarithmic
+main_axes.set_ylim(bottom=1, top=max(np.amax(data_x1), np.amax(data_x2)) * 1.6)
+# plot the data points for first dataset
+main_axes.errorbar(x=bin_centres, y=data_x1, yerr=data_x_errors1,
+                    fmt='ko', # 'k' means black and 'o' means circles
+                    label='Data (Dir 1)', markersize=4 )
 
-# plot the data points
-main_axes.errorbar(x=bin_centres, y=data_x, yerr=data_x_errors,
-                fmt='ko', # 'k' means black and 'o' means circles
-                label='Data', markersize=4 )
+# plot the data points for second dataset
+main_axes.errorbar(x=bin_centres, y=data_x2, yerr=data_x_errors2,
+                    fmt='bo', # 'b' means blue and 'o' means circles
+                    label='Data (Dir 2)', markersize=4 )
 
 # set the x-limit of the main axes
 main_axes.set_xlim( left=xmin, right=xmax )
 
-# separation of x-axis minor ticks
+# separation of x axis minor ticks
 main_axes.xaxis.set_minor_locator( AutoMinorLocator() )
 
 # set the axis tick parameters for the main axes
 main_axes.tick_params(which='both', # ticks on both x and y axes
-                    direction='in', # Put ticks inside and outside the axes
-                    top=True, # draw ticks on the top axis
-                    right=True ) # draw ticks on right axis
+                        direction='in', # Put ticks inside and outside the axes
+                        top=True, # draw ticks on the top axis
+                        right=True ) # draw ticks on right axis
 
 # x-axis label
-main_axes.set_xlabel(r'di-photon transverse momentum $p_{\mathrm{T}}^{\gamma\gamma}$ [GeV]',
-                    x=1, horizontalalignment='right',
-                    fontsize=13 )
+main_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [GeV]',
+                    fontsize=13, x=1, horizontalalignment='right' )
 
-# write y-axis label for main
+# write y-axis label for main axes
 main_axes.set_ylabel('Events / '+str(step_size)+' GeV',
-                    horizontalalignment='right')
+                        y=1, horizontalalignment='right')
 
-# set the y-axis limit for the main axes
-main_axes.set_ylim( bottom=0, top=np.amax(data_x)*1.5 )
+# set y-axis limits for main axes
+main_axes.set_ylim( bottom=0, top=max(np.amax(data_x1), np.amax(data_x2))*1.6 )
 
-# set minor ticks on the y-axis of the main axes
+# add minor ticks on y-axis for main axes
 main_axes.yaxis.set_minor_locator( AutoMinorLocator() )
 
-# avoid displaying y=0 on the main axes
-main_axes.yaxis.get_major_ticks()[0].set_visible(False)
+# draw the legend
+main_axes.legend( frameon=False ); # no box around the legend
 
 # Add text 'ATLAS Open Data' on plot
-plt.text(0.2, # x
-        0.3, # y
+plt.text(0.02, # x
+        0.98, # y
         'ATLAS Open Data', # text
         transform=main_axes.transAxes, # coordinate system used is that of main_axes
-        fontsize=13 )
+        fontsize=13, verticalalignment='top' )
 
 # Add text 'for education' on plot
-plt.text(0.2, # x
-        0.24, # y
+plt.text(0.02, # x
+        0.95, # y
         'for education', # text
         transform=main_axes.transAxes, # coordinate system used is that of main_axes
         style='italic',
-        fontsize=8 )
+        fontsize=8, verticalalignment='top' )
 
 lumi = 36.1
 lumi_used = str(lumi*fraction) # luminosity to write on the plot
-plt.text(0.2, # x
-        0.2, # y
-        '$\sqrt{s}$=13 TeV,$\int$L dt = '+lumi_used+' fb$^{-1}$', # text
+plt.text(0.02, # x
+        0.02, # y
+        '$\sqrt{s}$=13 TeV,$\int$L dt = ' + lumi_used + ' fb$^{-1}$', # text
         transform=main_axes.transAxes ) # coordinate system used is that of main_axes
 
 # Add a label for the analysis carried out
-plt.text(0.2, # x
-        0.14, # y
+plt.text(0.02, # x
+        0.92, # y
         r'$H \rightarrow \gamma\gamma$', # text
         transform=main_axes.transAxes ) # coordinate system used is that of main_axes
 
-# draw the legend
-main_axes.legend(frameon=False, # no box around the legend
-                loc='upper right' ) # legend location
-
 plt.show()
-"""And there it is — the distribution of the diphoton transverse momentum!
-
-While our main task may be done, there's still more to explore. Here are some additional tasks you can try with this notebook:
-* Check how many events are being thrown away by each cut in '[Applying a cut](#applying_cut)'
-* Add more cuts from the [Higgs boson discovery paper](https://www.sciencedirect.com/science/article/pii/S037026931200857X#se0090) or the [Higgs decay to photons measurement paper](https://journals.aps.org/prd/abstract/10.1103/PhysRevD.98.052005) in '[Changing a cut](#changing_cut)' and '[Applying a cut](#applying_cut)'
-* Your idea!
-"""
+"""And there it is — the di-photon invariant mass spectrum from both datasets, without any fitting!"""
