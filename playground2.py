@@ -30,8 +30,8 @@ skim = "GamGam"
 local_files = True
 
 """The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, and the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
-local_folder = "D:\Pythong sutff\mcdata15and16\Higgs"  # First directory (original)
-local_folder2 = "D:\Pythong sutff\mcdata15and16\Higgsless"  # Second directory (replace with your actual path)
+local_folder = "D:\Pythong sutff\data15and16"  # First directory (original)
+local_folder2 = "D:\Pythong sutff\mcdata15and16\inuse"  # Second directory (replace with your actual path)
 
 # Get a list of all .root files in the first local folder
 samples_list = [os.path.join(local_folder, f) for f in os.listdir(local_folder) if f.endswith('.root')]

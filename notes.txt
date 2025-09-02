@@ -24,3 +24,5 @@ PS D:\Pythong sutff\mcdata15and16>  cernopendata-client download-files --recid 9
 by photon pt: leading and subleading (logscale y-axis)
 by photon eta: leading and subleading
 
+22/8 to do: 
+    2 duong: 1 duong khong Higgs va 1 duong co Higgs

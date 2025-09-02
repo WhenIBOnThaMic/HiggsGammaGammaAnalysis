@@ -1,17 +1,16 @@
 # -*- coding: utf-8 -*-
 
 import os
-import uproot # for reading .root files
-import time # to measure time to analyse
-import math # for mathematical functions such as square root
-import awkward as ak # for handling complex and nested data structures efficiently
-import numpy as np # # for numerical calculations such as histogramming
-import matplotlib.pyplot as plt # for plotting
-from matplotlib.ticker import MaxNLocator,AutoMinorLocator # for minor ticks
-from lmfit.models import PolynomialModel # for the background fit (Gaussian removed)
-import vector #to use vectors
-import requests # for HTTP access
-import aiohttp # HTTP client support
+import uproot  # for reading .root files
+import time  # to measure time to analyse
+import math  # for mathematical functions such as square root
+import awkward as ak  # for handling complex and nested data structures efficiently
+import numpy as np  # for numerical calculations such as histogramming
+import matplotlib.pyplot as plt  # for plotting
+from matplotlib.ticker import MaxNLocator, AutoMinorLocator  # for minor ticks
+import vector  # to use vectors
+import requests  # for HTTP access
+import aiohttp  # HTTP client support
 
 """## Example 1: Reading data
 
@@ -30,7 +29,7 @@ skim = "GamGam"
 # Get the files locally, rather than streaming the data (easier on the upstream servers)
 local_files = True
 
-"""The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, as well as the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
+"""The data is organized by the collection periods throughout the year. In this notebook, we will use the 2015 data from periods D, E, F, G, H, and J, and the 2016 data from periods A, B, C, D, E, F, G, K, and L."""
 local_folder = "D:\Pythong sutff\mcdata15and16\Higgs"  # First directory (original)
 local_folder2 = "D:\Pythong sutff\mcdata15and16\Higgsless"  # Second directory (replace with your actual path)
 
@@ -303,9 +302,8 @@ Now that we have understood how to manage the data, apply the cuts and calculate
 
 ## Final Analysis
 
-For the final analysis, we'll begin by applying the cuts and calculating the invariant masses across all the data. Once that's done, we'll fit the data to uncover the Higgs boson peak. Let's kick things off by applying the cuts and calculating those invariant masses!
+For the final analysis, we'll begin by applying the cuts and calculating the invariant masses across all the data. Once that's done, we'll plot the data without any fitting.
 """
-
 
 # Controls the fraction of all the events analysed
 fraction = 1 # all of the data is used to run this analysis (implemented in the loop over the tree)
@@ -401,7 +399,7 @@ for val in samples_list2:
 # turns sample_data back into an awkward array
 all_data2 = ak.concatenate(sample_data)
 
-"""We are now ready to fit our data to effectively detect the Higgs boson! We will use a 4th order polynomial function. The polynomial function represents the background. The fourth-order polynomial is chosen for the background because it offers enough flexibility to capture the overall shape without overfitting, thereby reducing the influence of spurious data—random, irrelevant fluctuations or noise that do not correspond to the true signal or background. Gaussian fit removed."""
+"""We are now ready to plot our data to effectively detect the Higgs boson peak. No fitting is performed."""
 
 # Histogram first dataset
 data_x1,_ = np.histogram(ak.to_numpy(all_data1),
@@ -413,171 +411,78 @@ data_x2,_ = np.histogram(ak.to_numpy(all_data2),
                             bins=bin_edges ) # histogram the data
 data_x_errors2 = np.sqrt( data_x2 ) # statistical error on the data
 
-# data fit (polynomial only, fitted to first dataset)
-polynomial_mod = PolynomialModel( 4 ) # 4th order polynomial
-
-# set initial guesses for the parameters of the polynomial model
-# c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4
-pars = polynomial_mod.guess(data_x1, # data to use to guess parameter values
-                            x=bin_centres, c0=data_x1.max(), c1=0,
-                            c2=0, c3=0, c4=0 )
-
-model = polynomial_mod # polynomial only
-
-# fit the model to the data
-out = model.fit(data_x1, # data to be fit
-                pars, # guesses for the parameters
-                x=bin_centres, weights=1/data_x_errors1 )
-
-# background part of fit
-params_dict = out.params.valuesdict() # get the parameters from the fit to data
-c0 = params_dict['c0'] # c0 of c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4
-c1 = params_dict['c1'] # c1 of c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4
-c2 = params_dict['c2'] # c2 of c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4
-c3 = params_dict['c3'] # c3 of c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4
-c4 = params_dict['c4'] # c4 of c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4
-
-# get the background only part of the fit to data
-background = c0 + c1*bin_centres + c2*bin_centres**2 + c3*bin_centres**3 + c4*bin_centres**4
-
-# data fit - background fit = signal fit (but since no Gaussian, just data - background)
-signal_x1 = data_x1 - background
-signal_x2 = data_x2 - background  # Using same background for both
-
 # *************
 # Main plot
 # *************
-plt.axes([0.1,0.3,0.85,0.65]) # left, bottom, width, height
 main_axes = plt.gca() # get current axes
-main_axes.set_yscale('log') #make the y axis logarithmic
-main_axes.set_ylim(bottom=1, top=max(np.amax(data_x1), np.amax(data_x2))*1.5)
+main_axes.set_yscale('log')  # make the y-axis logarithmic
+main_axes.set_ylim(bottom=1, top=max(np.amax(data_x1), np.amax(data_x2)) * 1.6)
 # plot the data points for first dataset
 main_axes.errorbar(x=bin_centres, y=data_x1, yerr=data_x_errors1,
-                fmt='ko', # 'k' means black and 'o' means circles
-                label='Data (Dir 1)', markersize=4 )
+                    fmt='ko', # 'k' means black and 'o' means circles
+                    label='Data (Dir 1)', markersize=4 )
 
 # plot the data points for second dataset
 main_axes.errorbar(x=bin_centres, y=data_x2, yerr=data_x_errors2,
-                fmt='bo', # 'b' means blue and 'o' means circles
-                label='Data (Dir 2)', markersize=4 )
-
-# plot the background only fit
-main_axes.plot(bin_centres, # x
-            background, # y
-            '--r', # dashed red line
-            label='Bkg (4th order polynomial)' )
+                    fmt='bo', # 'b' means blue and 'o' means circles
+                    label='Data (Dir 2)', markersize=4 )
 
 # set the x-limit of the main axes
 main_axes.set_xlim( left=xmin, right=xmax )
 
-# separation of x-axis minor ticks
+# separation of x axis minor ticks
 main_axes.xaxis.set_minor_locator( AutoMinorLocator() )
 
 # set the axis tick parameters for the main axes
 main_axes.tick_params(which='both', # ticks on both x and y axes
-                    direction='in', # Put ticks inside and outside the axes
-                    top=True, # draw ticks on the top axis
-                    labelbottom=False, # don't draw tick labels on bottom axis
-                    right=True ) # draw ticks on right axis
+                        direction='in', # Put ticks inside and outside the axes
+                        top=True, # draw ticks on the top axis
+                        right=True ) # draw ticks on right axis
 
-# write y-axis label for main
+# x-axis label
+main_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [GeV]',
+                    fontsize=13, x=1, horizontalalignment='right' )
+
+# write y-axis label for main axes
 main_axes.set_ylabel('Events / '+str(step_size)+' GeV',
-                    horizontalalignment='right')
+                        y=1, horizontalalignment='right')
 
-# set the y-axis limit for the main axes
-main_axes.set_ylim( bottom=0, top=max(np.amax(data_x1), np.amax(data_x2))*1.5 )
+# set y-axis limits for main axes
+main_axes.set_ylim( bottom=0, top=max(np.amax(data_x1), np.amax(data_x2))*1.6 )
 
-# set minor ticks on the y-axis of the main axes
+# add minor ticks on y-axis for main axes
 main_axes.yaxis.set_minor_locator( AutoMinorLocator() )
 
-# avoid displaying y=0 on the main axes
-main_axes.yaxis.get_major_ticks()[0].set_visible(False)
+# draw the legend
+main_axes.legend( frameon=False ); # no box around the legend
 
 # Add text 'ATLAS Open Data' on plot
-plt.text(0.2, # x
-        0.42, # y
+plt.text(0.02, # x
+        0.98, # y
         'ATLAS Open Data', # text
         transform=main_axes.transAxes, # coordinate system used is that of main_axes
-        fontsize=13 )
+        fontsize=13, verticalalignment='top' )
 
 # Add text 'for education' on plot
-plt.text(0.2, # x
-        0.36, # y
+plt.text(0.02, # x
+        0.95, # y
         'for education', # text
         transform=main_axes.transAxes, # coordinate system used is that of main_axes
         style='italic',
-        fontsize=8 )
+        fontsize=8, verticalalignment='top' )
 
 lumi = 36.1
 lumi_used = str(lumi*fraction) # luminosity to write on the plot
-plt.text(0.2, # x
-        0.3, # y
-        '$\sqrt{s}$=13 TeV,$\int$L dt =  fb$^{-1}$', # text
+plt.text(0.02, # x
+        0.02, # y
+        '$\sqrt{s}$=13 TeV,$\int$L dt = ' + lumi_used + ' fb$^{-1}$', # text
         transform=main_axes.transAxes ) # coordinate system used is that of main_axes
 
 # Add a label for the analysis carried out
-plt.text(0.2, # x
-        0.24, # y
+plt.text(0.02, # x
+        0.92, # y
         r'$H \rightarrow \gamma\gamma$', # text
         transform=main_axes.transAxes ) # coordinate system used is that of main_axes
 
-# draw the legend
-main_axes.legend(frameon=False, # no box around the legend
-                loc='lower left' ) # legend location
-
-
-# *************
-# Data-Bkg plot
-# *************
-plt.axes([0.1,0.1,0.85,0.2]) # left, bottom, width, height
-sub_axes = plt.gca() # get the current axes
-main_axes.set_yscale('log') #make the y axis logarithmic
-main_axes.set_ylim(bottom=1, top=max(np.amax(data_x1), np.amax(data_x2))*1.5)
-# set the y axis to be symmetric about Data-Background=0
-sub_axes.yaxis.set_major_locator( MaxNLocator(nbins='auto', 
-                                            symmetric=True) )
-
-# plot Data-Background for first dataset
-sub_axes.errorbar(x=bin_centres, y=signal_x1, yerr=data_x_errors1,
-                fmt='ko',markersize=4 ) # 'k' means black and 'o' means circles
-
-# plot Data-Background for second dataset
-sub_axes.errorbar(x=bin_centres, y=signal_x2, yerr=data_x_errors2,
-                fmt='bo',markersize=4 ) # 'b' means blue and 'o' means circles
-
-# draw the background only fit (which is zero in this plot)
-sub_axes.plot(bin_centres, # x
-            background-background, # y
-            '--r' )  # dashed red line
-
-# set the x-axis limits on the sub axes
-sub_axes.set_xlim( left=xmin, right=xmax )
-
-# separation of x-axis minor ticks
-sub_axes.xaxis.set_minor_locator( AutoMinorLocator() )
-
-# x-axis label
-sub_axes.set_xlabel(r'di-photon invariant mass $\mathrm{m_{\gamma\gamma}}$ [GeV]',
-                    x=1, horizontalalignment='right',
-                    fontsize=13 )
-
-# set the tick parameters for the sub axes
-sub_axes.tick_params(which='both', # ticks on both x and y axes
-                    direction='in', # Put ticks inside and outside the axes
-                    top=True, # draw ticks on the top axis
-                    right=True ) # draw ticks on right axis
-
-# separation of y-axis minor ticks
-sub_axes.yaxis.set_minor_locator( AutoMinorLocator() )
-
-# y-axis label on the sub axes
-sub_axes.set_ylabel( 'Events-Bkg' )
-
-
-# Generic features for both plots
-main_axes.yaxis.set_label_coords( -0.09, 1 ) # x,y coordinates of the y-axis label on the main axes
-sub_axes.yaxis.set_label_coords( -0.09, 0.5 ) # x,y coordinates of the y-axis label on the sub axes
-
 plt.show()
-"""And there it is — a clear peak in the invariant mass spectrum around 125 GeV, signaling the presence of the Higgs boson!
-"""
+"""And there it is — the di-photon invariant mass spectrum from both datasets, without any fitting!"""
